@@ -10,8 +10,11 @@ COLORS = {
     "Orange": "#d55e00",
     "Green": "#009e73",
     "Purple": "#cc79a7",
-    "Gold": "#b38b00",
+    "Brown": "#8b542f",
     "Black": "#222222",
+    "Light blue": "#519bcf",
+    "Cyan": "#008fa3",
+    "Yellow": "#cccc00",
 }
 MARKERS = {
     "None": "",
@@ -155,6 +158,8 @@ def check_state(state):
     for dataset in state["datasets"]:
         if dataset["kind"] not in ("tie", "curve") or not isinstance(dataset["label"], str):
             raise ValueError("Invalid dataset")
+        if dataset["color"] == "Gold":
+            dataset["color"] = "Brown"
         for key, choices in (("color", COLORS), ("marker", MARKERS), ("line", LINES)):
             if dataset[key] not in choices:
                 raise ValueError("Invalid style")
