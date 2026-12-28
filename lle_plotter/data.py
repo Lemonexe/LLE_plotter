@@ -63,6 +63,7 @@ def defaults():
             "outer_ticks": True,
             "tick_interval": None,
             "numbers": True,
+            "decimal_commas": False,
             "grid": True,
             "legend": True,
         },
@@ -136,6 +137,7 @@ def check_state(state):
         options.setdefault("outer_ticks", options.pop("ticks"))
         options.setdefault("inner_ticks", False)
     options.setdefault("tick_interval", None)
+    options.setdefault("decimal_commas", False)
     for key, default in defaults()["options"].items():
         if isinstance(default, bool) and not isinstance(options[key], bool):
             raise ValueError("Invalid option")

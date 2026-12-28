@@ -28,6 +28,8 @@ def render(state, datasets):
     options = state["options"]
     total = 100 if options["percent"] else 1
     locations = tick_locations(options, total)
+    decimal_separator = "," if options["decimal_commas"] else "."
+    suffix = "%" if options["percent"] else ""
     if options["inner_ticks"] and options["outer_ticks"]:
         direction, length = "inout", 7
     elif options["inner_ticks"]:
@@ -49,7 +51,7 @@ def render(state, datasets):
     for axis in (ax.taxis, ax.laxis, ax.raxis):
         axis.set_major_locator(FixedLocator(locations))
         axis.set_major_formatter(
-            FuncFormatter(lambda value, pos: f"{value:g}%" if options["percent"] else f"{value:g}")
+            FuncFormatter(lambda value, pos: f"{value:g}".replace(".", decimal_separator) + suffix)
         )
         axis.set_tick_params(
             direction=direction, length=length, label1On=options["numbers"], label2On=False

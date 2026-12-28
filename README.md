@@ -18,6 +18,8 @@ Select color, marker (including None), and line style (including None) per datas
 
 **Inner ticks**, **Outer ticks**, **Axis numbers**, **Grid**, and **Legend** can be toggled independently. **Tick interval** sets the spacing of ticks, axis numbers, and grid lines on all three axes. The default is 0.2 in fraction mode or 20 percentage points in percentage mode. Enter custom spacing in the selected input units.
 
+Enable **Decimal commas** to display axis numbers like `0,2` or `12,5%`.
+
 ## Preview and export
 
 **Generate** updates a separate reusable interactive chart window. Its Matplotlib navigation toolbar supports inspection and resetting the view. Changes to inputs mark the displayed chart as outdated until Generate is clicked again. Validation errors leave the previous chart available.

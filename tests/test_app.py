@@ -217,6 +217,37 @@ def test_window_tick_interval(qtbot, tmp_path):
     assert not restored.options["outer_ticks"].isChecked()
 
 
+def test_window_decimal_commas(qtbot, tmp_path):
+    path = tmp_path / "session.json"
+    state = defaults()
+    del state["options"]["decimal_commas"]
+    save(path, state)
+    window = MainWindow(path)
+    qtbot.addWidget(window)
+    checkbox = window.options["decimal_commas"]
+    assert not checkbox.isChecked()
+    assert not window.recovery_warning
+
+    window.generate()
+    assert window.plot_window.figure.axes[0].taxis.get_ticklabels()[1].get_text() == "0.2"
+
+    checkbox.setChecked(True)
+    window.generate()
+    axis = window.plot_window.figure.axes[0]
+    for ternary_axis in (axis.taxis, axis.laxis, axis.raxis):
+        assert ternary_axis.get_ticklabels()[1].get_text() == "0,2"
+
+    window.scale.setCurrentIndex(1)
+    window.tick_interval.setText("12.5")
+    window.generate()
+    assert window.plot_window.figure.axes[0].taxis.get_ticklabels()[1].get_text() == "12,5%"
+    window.close()
+
+    restored = MainWindow(path)
+    qtbot.addWidget(restored)
+    assert restored.options["decimal_commas"].isChecked()
+
+
 def test_footer_export_keeps_fixed_dimensions_after_preview_resize(qtbot, tmp_path, monkeypatch):
     from PIL import Image
     from PySide6.QtWidgets import QFileDialog

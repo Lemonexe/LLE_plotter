@@ -289,6 +289,7 @@ class MainWindow(QMainWindow):
             ("inner_ticks", "Inner ticks"),
             ("outer_ticks", "Outer ticks"),
             ("numbers", "Axis numbers"),
+            ("decimal_commas", "Decimal commas"),
             ("grid", "Grid"),
             ("legend", "Legend"),
             ("color", "Color (off = grayscale)"),
