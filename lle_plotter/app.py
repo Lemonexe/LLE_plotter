@@ -249,6 +249,14 @@ class MainWindow(QMainWindow):
         self.title = QLineEdit(state["title"])
         self.title.textChanged.connect(self.changed)
         form.addRow("Title (optional)", self.title)
+        label_help = QLabel(
+            "Use _ and ^ inside $...$ for subscripts and superscripts in component labels. "
+            r"H$_2$O → H₂O, Fe$^{3+}$ → Fe³⁺, $\mathrm{SO}_4^{2-}$ → SO₄²⁻."
+        )
+        label_help.setTextFormat(Qt.TextFormat.PlainText)
+        label_help.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        label_help.setWordWrap(True)
+        form.addRow(label_help)
         contents.addWidget(identity)
         panels = QHBoxLayout()
         self.panel_layouts = {}
