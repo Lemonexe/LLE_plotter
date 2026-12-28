@@ -1,20 +1,43 @@
 """Render validated compositions using mpltern's top/left/right convention."""
 
+from decimal import Decimal
+
 import mpltern  # noqa: F401 -- registers the ternary projection
 from matplotlib.figure import Figure
 from matplotlib.ticker import FixedLocator, FuncFormatter
 
-from .data import COLORS, LINES, MARKERS
+from .data import COLORS, LINES, MARKERS, default_tick_interval, number
+
+
+def tick_locations(options, total):
+    text = options["tick_interval"]
+    if text is None:
+        text = default_tick_interval(options["percent"])
+    try:
+        interval = number(text)
+    except ValueError as exc:
+        raise ValueError(f"Tick interval: {exc}") from exc
+    minimum = total / 1000
+    if not minimum <= interval <= total:
+        raise ValueError(f"Tick interval must be between {minimum:g} and {total:g}")
+    step = Decimal(str(interval))
+    return [float(i * step) for i in range(int(total // step) + 1)]
 
 
 def render(state, datasets):
-    figure = Figure(figsize=(180 / 25.4, 160 / 25.4), dpi=100)
-    ax = figure.add_subplot(
-        projection="ternary", ternary_sum=100 if state["options"]["percent"] else 1
-    )
-    figure.subplots_adjust(left=0.13, right=0.87, bottom=0.15, top=0.84)
     options = state["options"]
     total = 100 if options["percent"] else 1
+    locations = tick_locations(options, total)
+    if options["inner_ticks"] and options["outer_ticks"]:
+        direction, length = "inout", 7
+    elif options["inner_ticks"]:
+        direction, length = "in", 3.5
+    else:
+        direction, length = "out", 3.5 if options["outer_ticks"] else 0
+
+    figure = Figure(figsize=(180 / 25.4, 160 / 25.4), dpi=100)
+    ax = figure.add_subplot(projection="ternary", ternary_sum=total)
+    figure.subplots_adjust(left=0.13, right=0.87, bottom=0.15, top=0.84)
     # Corner labels avoid ambiguity between component axes and triangle vertices.
     a, b, c = state["names"]
     for x, y, text, align in (
@@ -24,12 +47,12 @@ def render(state, datasets):
     ):
         ax.text(x, y, text, transform=ax.transAxes, ha=align, va="center", fontweight="bold")
     for axis in (ax.taxis, ax.laxis, ax.raxis):
-        axis.set_major_locator(FixedLocator([total * i / 5 for i in range(6)]))
+        axis.set_major_locator(FixedLocator(locations))
         axis.set_major_formatter(
             FuncFormatter(lambda value, pos: f"{value:g}%" if options["percent"] else f"{value:g}")
         )
         axis.set_tick_params(
-            length=3.5 if options["ticks"] else 0, label1On=options["numbers"], label2On=False
+            direction=direction, length=length, label1On=options["numbers"], label2On=False
         )
     if options["grid"]:
         ax.grid(True, color="#b8b8b8", linewidth=0.5)

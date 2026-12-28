@@ -78,6 +78,22 @@ def test_cache_recovers_invalid_text_and_quarantines_damage(tmp_path):
     assert not path.exists()
 
 
+def test_cache_restores_legacy_tick_visibility(tmp_path):
+    path = tmp_path / "session.json"
+    state = example()
+    for key in ("inner_ticks", "outer_ticks", "tick_interval"):
+        del state["options"][key]
+    state["options"].update(ticks=False, percent=True)
+    save(path, state)
+
+    expected = deepcopy(state)
+    del expected["options"]["ticks"]
+    expected["options"].update(inner_ticks=False, outer_ticks=False, tick_interval=None)
+    assert load(path) == (expected, "")
+    figure = render(expected, [])
+    assert figure.axes[0].taxis.get_majorticklocs() == pytest.approx([0, 20, 40, 60, 80, 100])
+
+
 def test_render_order_orientation_and_export(tmp_path):
     state = example()
     figure = render(state, validate(state).datasets)
@@ -126,9 +142,18 @@ def test_window_generate_validation_recovery_dataset_undo(qtbot, tmp_path):
     window.close()
 
 
-def test_independent_tick_toggles_and_hidden_sets():
+@pytest.mark.parametrize(
+    ("inner", "outer", "direction", "length"),
+    [
+        (False, False, "out", 0),
+        (False, True, "out", 3.5),
+        (True, False, "in", 3.5),
+        (True, True, "inout", 7),
+    ],
+)
+def test_independent_tick_toggles_and_hidden_sets(inner, outer, direction, length):
     state = example()
-    state["options"].update(ticks=False, numbers=True, grid=False)
+    state["options"].update(inner_ticks=inner, outer_ticks=outer, numbers=True, grid=False)
     state["datasets"][0].update(marker="None", line="None")
     figure = render(state, validate(state).datasets)
     from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -136,9 +161,60 @@ def test_independent_tick_toggles_and_hidden_sets():
     FigureCanvasAgg(figure).draw()
     axis = figure.axes[0]
     assert len(axis.lines) == 1
-    assert axis.taxis.get_major_ticks()[0].tick1line.get_markersize() == 0
-    assert axis.taxis.get_major_ticks()[0].label1.get_visible()
-    assert not any(line.get_visible() for line in axis.taxis.get_gridlines())
+    for ternary_axis in (axis.taxis, axis.laxis, axis.raxis):
+        assert ternary_axis.get_majorticklocs() == pytest.approx([0, 0.2, 0.4, 0.6, 0.8, 1])
+        tick = ternary_axis.get_major_ticks()[1]
+        assert tick.get_tickdir() == direction
+        assert tick.tick1line.get_markersize() == length
+        assert tick.label1.get_visible()
+        assert not any(line.get_visible() for line in ternary_axis.get_gridlines())
+
+
+def test_window_tick_interval(qtbot, tmp_path):
+    path = tmp_path / "session.json"
+    window = MainWindow(path)
+    qtbot.addWidget(window)
+    window.show()
+    assert window.tick_interval.text() == "0.2"
+    assert window.options["outer_ticks"].isChecked()
+    assert not window.options["inner_ticks"].isChecked()
+    window.scale.setCurrentIndex(1)
+    assert window.tick_interval.text() == "20"
+    window.scale.setCurrentIndex(0)
+    assert window.tick_interval.text() == "0.2"
+
+    window.options["inner_ticks"].setChecked(True)
+    window.options["outer_ticks"].setChecked(False)
+    window.tick_interval.setText("0,3")
+    window.generate()
+    figure = window.plot_window.figure
+    axis = figure.axes[0]
+    for ternary_axis in (axis.taxis, axis.laxis, axis.raxis):
+        assert ternary_axis.get_majorticklocs() == pytest.approx([0, 0.3, 0.6, 0.9])
+        assert [line.get_xdata()[0] for line in ternary_axis.get_gridlines()] == pytest.approx(
+            [0, 0.3, 0.6, 0.9]
+        )
+        assert [label.get_text() for label in ternary_axis.get_ticklabels()] == [
+            "0",
+            "0.3",
+            "0.6",
+            "0.9",
+        ]
+        assert ternary_axis.get_major_ticks()[1].get_tickdir() == "in"
+
+    for invalid in ("", "zero", "0", "1e-300"):
+        window.tick_interval.setText(invalid)
+        window.generate()
+        assert "Tick interval" in window.banner.text()
+        assert window.plot_window.figure is figure
+    window.tick_interval.setText("0,3")
+    window.close()
+
+    restored = MainWindow(path)
+    qtbot.addWidget(restored)
+    assert restored.tick_interval.text() == "0,3"
+    assert restored.options["inner_ticks"].isChecked()
+    assert not restored.options["outer_ticks"].isChecked()
 
 
 def test_footer_export_keeps_fixed_dimensions_after_preview_resize(qtbot, tmp_path, monkeypatch):

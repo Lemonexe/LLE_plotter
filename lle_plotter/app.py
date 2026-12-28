@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .data import COLORS, LINES, MARKERS, blank_dataset, defaults, validate
+from .data import COLORS, LINES, MARKERS, blank_dataset, default_tick_interval, defaults, validate
 from .plot import export_figure, render
 from .storage import load, save, state_path
 from .table import CompositionModel, CompositionTable
@@ -278,7 +278,8 @@ class MainWindow(QMainWindow):
         toggle_row = QHBoxLayout()
         self.options = {}
         for key, title in (
-            ("ticks", "Axis ticks"),
+            ("inner_ticks", "Inner ticks"),
+            ("outer_ticks", "Outer ticks"),
             ("numbers", "Axis numbers"),
             ("grid", "Grid"),
             ("legend", "Legend"),
@@ -297,8 +298,19 @@ class MainWindow(QMainWindow):
             ["Fraction (total 1)", "Percentage (total 100)"],
             "Percentage (total 100)" if state["options"]["percent"] else "Fraction (total 1)",
         )
-        self.scale.currentIndexChanged.connect(self.changed)
         input_row.addWidget(self.scale)
+        interval = state["options"]["tick_interval"]
+        if interval is None:
+            interval = default_tick_interval(state["options"]["percent"])
+        self.tick_interval = QLineEdit(interval)
+        self.tick_interval.setAccessibleName("Tick interval")
+        self.tick_interval.setToolTip(
+            "Spacing for ticks, axis numbers and grid lines in input units."
+        )
+        self.tick_interval.textChanged.connect(self.changed)
+        self.scale.currentIndexChanged.connect(self.scale_changed)
+        input_row.addWidget(QLabel("Tick interval"))
+        input_row.addWidget(self.tick_interval)
         input_row.addStretch()
         opts.addLayout(input_row)
         help_text = QLabel(
@@ -346,19 +358,29 @@ class MainWindow(QMainWindow):
         return [entry.text() for entry in self.names]
 
     def snapshot(self):
+        percent = self.scale.currentIndex() == 1
+        interval = self.tick_interval.text()
         return {
             "version": 1,
             "names": self.component_names(),
             "title": self.title.text(),
             "options": {
                 **{key: check.isChecked() for key, check in self.options.items()},
-                "percent": self.scale.currentIndex() == 1,
+                "percent": percent,
+                "tick_interval": None if interval == default_tick_interval(percent) else interval,
             },
             "datasets": [card.snapshot() for card in self.cards],
             "format": self.format.currentText(),
             "dpi": self.dpi.currentText(),
             "geometry": bytes(self.saveGeometry().toBase64()).decode("ascii"),
         }
+
+    def scale_changed(self, index):
+        percent = index == 1
+        if self.tick_interval.text() == default_tick_interval(not percent):
+            self.tick_interval.setText(default_tick_interval(percent))
+        else:
+            self.changed()
 
     def changed(self, *_):
         if self.loading:

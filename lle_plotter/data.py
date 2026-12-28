@@ -36,6 +36,10 @@ def number(text):
     return value
 
 
+def default_tick_interval(percent):
+    return "20" if percent else "0.2"
+
+
 def blank_dataset(kind, index=0):
     return {
         "kind": kind,
@@ -55,7 +59,9 @@ def defaults():
         "options": {
             "percent": False,
             "color": True,
-            "ticks": True,
+            "inner_ticks": False,
+            "outer_ticks": True,
+            "tick_interval": None,
             "numbers": True,
             "grid": True,
             "legend": True,
@@ -123,9 +129,18 @@ def check_state(state):
         raise ValueError("Invalid component names")
     if not isinstance(state["title"], str):
         raise ValueError("Invalid title")
-    for key in defaults()["options"]:
-        if not isinstance(state["options"][key], bool):
+    options = state["options"]
+    if not isinstance(options, dict):
+        raise ValueError("Invalid options")
+    if "ticks" in options:
+        options.setdefault("outer_ticks", options.pop("ticks"))
+        options.setdefault("inner_ticks", False)
+    options.setdefault("tick_interval", None)
+    for key, default in defaults()["options"].items():
+        if isinstance(default, bool) and not isinstance(options[key], bool):
             raise ValueError("Invalid option")
+    if options["tick_interval"] is not None and not isinstance(options["tick_interval"], str):
+        raise ValueError("Invalid tick interval")
     if state["format"] not in ("PNG", "SVG", "PDF") or state["dpi"] not in (
         "150",
         "300",

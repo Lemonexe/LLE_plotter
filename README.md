@@ -14,7 +14,9 @@ Choose **Fraction** (total 1) or **Percentage** (total 100). This describes your
 
 Blank rows and tables are ignored. Partially filled rows, negative/out-of-range numbers and invalid composition totals block generation, with an error banner and highlighted cells. Totals within ±0.0001 (fraction) or ±0.01 percentage points are proportionally normalized **only in the plotting copy**. Duplicate points and coincident tie endpoints are preserved. One-point curves without markers produce a warning banner.
 
-Select color, marker (including None), and line style (including None) per dataset. Grayscale renders all datasets black and preserves their stored color choices. Selecting both marker and line None hides the dataset and its legend entry. Tick marks, axis numbers, grid and legend are independently controlled.
+Select color, marker (including None), and line style (including None) per dataset. Grayscale renders all datasets black and preserves their stored color choices. Selecting both marker and line None hides the dataset and its legend entry.
+
+**Inner ticks**, **Outer ticks**, **Axis numbers**, **Grid**, and **Legend** can be toggled independently. **Tick interval** sets the spacing of ticks, axis numbers, and grid lines on all three axes. The default is 0.2 in fraction mode or 20 percentage points in percentage mode. Enter custom spacing in the selected input units.
 
 ## Preview and export
 
