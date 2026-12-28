@@ -21,17 +21,29 @@ On Windows PowerShell set `$env:QT_QPA_PLATFORM = "offscreen"` before pytest. GU
 
 ## Portable builds
 
-On Linux:
+### Linux 🐧
+
+Build:
 
 ```sh
 sh scripts/build-linux.sh
 ```
 
-On Windows PowerShell:
+Run:
+
+```sh
+./dist/LLE_plotter/LLE_plotter
+```
+
+### Windows 🪟
+
+Build in PowerShell:
 
 ```powershell
 .\scripts\build-windows.ps1
 ```
+
+### Build details
 
 Both scripts synchronize locked dependencies and run the shared PyInstaller spec. Alternatively run `uv run --locked scripts/build.py` after syncing. Output: `dist/LLE_plotter/`, including executable, `_internal` dependencies, application license and README. Distribute the **whole directory**. Builds are produced on their target OS, not cross-compiled. Windows execution has no console window. No installer, signing or automatic updating is configured.
 

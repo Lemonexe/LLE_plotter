@@ -167,3 +167,6 @@ cython_debug/
 .pytest_cache/
 *.spec
 !packaging/*.spec
+
+# LibreOffice
+.~lock.*
